@@ -22,7 +22,12 @@ data class CapsuleCallbacks(val listen: () -> Unit = {}, val stop: () -> Unit = 
 
 /** A bounded native window: touches outside the capsule reach the underlying app. */
 class AssistantOverlay(private val context: Context, private val runtime: XylonRuntime, private val listen: () -> Unit) {
-    private val visualContext by lazy { if (Build.VERSION.SDK_INT >= 30) context.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) else context }
+    private val visualContext by lazy {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val display = checkNotNull(context.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY))
+            context.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        } else context
+    }
     private val manager by lazy { visualContext.getSystemService(WindowManager::class.java) }
     private val position = context.getSharedPreferences("xylon_capsule_position", Context.MODE_PRIVATE)
     private var content: OverlayContent? = null
@@ -40,7 +45,7 @@ class AssistantOverlay(private val context: Context, private val runtime: XylonR
     fun show() {
         if (!Settings.canDrawOverlays(context)) { runtime.engine.error("Activa «Mostrar sobre otras apps» en Ajustes de Xylon."); return }
         if (content != null) return
-        val available = screen()
+        val available = runCatching { screen() }.getOrElse { runtime.engine.error("Android no pudo preparar la pantalla para la cápsula. Vuelve a activar Manos libres."); return }
         val card = OverlayContent(visualContext, CapsuleCallbacks(
             listen = { runtime.engine.stop(); runtime.stopSpeaking(); listen() },
             stop = { HandsFreeService.active?.cancelTurn(); runtime.engine.stop(); runtime.stopSpeaking() },
