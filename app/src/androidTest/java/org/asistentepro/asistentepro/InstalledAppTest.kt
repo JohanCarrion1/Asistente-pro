@@ -203,7 +203,7 @@ class InstalledAppTest {
         device.pressHome(); device.waitForIdle()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { HandsFreeService.active!!.onResult(hypothesis) }
         assertTrue("Target application was not opened from background", device.wait(Until.hasObject(By.pkg("app.xylon.verification.youtube").depth(0)), 12000))
-        assertTrue(device.wait(Until.hasObject(By.text("Xylon")), 7000))
+        assertTrue(device.wait(Until.hasObject(By.res("app.asistentepro.android:id/xylon_capsule")), 7000))
         capture("07-superposicion-y-app-abierta")
         assertTrue(engine.state.value.messages.any { it.text == "Abrí YouTube (prueba)." })
         InstrumentationRegistry.getInstrumentation().runOnMainSync { engine.action(DeviceAction.Volume(true)) }
@@ -227,8 +227,8 @@ class InstalledAppTest {
         // The launcher may already display an icon labelled Xylon. Wait for a
         // control unique to our session instead of mistaking that icon for it.
         assertTrue("Assistant session did not show after the assist key", device.wait(Until.hasObject(By.desc("Cerrar superposición")), 20000))
-        assertTrue(device.hasObject(By.text("Xylon")))
-        assertTrue(device.hasObject(By.text("Hablar")))
+        assertTrue(device.hasObject(By.res("app.asistentepro.android:id/xylon_capsule")))
+        assertTrue(device.hasObject(By.desc("Hablar")))
         capture("08-asistente-del-sistema")
         device.findObject(By.desc("Cerrar superposición"))?.click()
         device.executeShellCommand("cmd role remove-role-holder android.app.role.ASSISTANT app.asistentepro.android")

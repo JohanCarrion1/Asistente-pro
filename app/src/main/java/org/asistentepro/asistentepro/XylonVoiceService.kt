@@ -35,11 +35,18 @@ class XylonSession(context: android.content.Context) : VoiceInteractionSession(c
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var speech: SpeechRecognizer? = null
     private var card: OverlayContent? = null
+    private var listeningGeneration = 0
     override fun onCreate() { setTheme(R.style.Theme_XylonSession); super.onCreate() }
     override fun onCreateContentView(): View {
-        val container = FrameLayout(context).apply { setPadding(16, 12, 16, 32) }
-        card = OverlayContent(context, runtime, ::listen, ::hide)
-        container.addView(card)
+        val density = context.resources.displayMetrics.density
+        val container = FrameLayout(context).apply { setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (16 * density).toInt()) }
+        card = OverlayContent(context, CapsuleCallbacks(
+            listen = { runtime.engine.stop(); runtime.stopSpeaking(); listen() },
+            stop = { stopListening(); HandsFreeService.active?.cancelTurn(); runtime.engine.stop(); runtime.stopSpeaking() },
+            openApp = { startAssistantActivity(Intent(context, MainActivity::class.java)); hide() },
+            close = { stopListening(); HandsFreeService.active?.cancelTurn(); runtime.engine.stop(); runtime.stopSpeaking(); hide() },
+        ))
+        container.addView(card, FrameLayout.LayoutParams((420 * density).toInt().coerceAtMost(context.resources.displayMetrics.widthPixels - (24 * density).toInt()), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         scope.launch { runtime.engine.state.collect { card?.update(it) } }
         window?.window?.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
         window?.window?.setGravity(Gravity.BOTTOM)
@@ -48,6 +55,8 @@ class XylonSession(context: android.content.Context) : VoiceInteractionSession(c
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         runtime.sessionLauncher = { intent -> startAssistantActivity(intent) }
+        card?.resumeAnimation()
+        HandsFreeService.active?.dismissOverlay()
         if (HandsFreeService.active != null) HandsFreeService.active?.listenNow() else listen()
     }
     private fun listen() {
@@ -57,15 +66,17 @@ class XylonSession(context: android.content.Context) : VoiceInteractionSession(c
         if (!SpeechRecognizer.isRecognitionAvailable(context)) { runtime.engine.error("Activa Manos libres en Xylon para usar el reconocimiento local sin un servicio de voz del sistema."); return }
         if (HandsFreeService.active != null) { HandsFreeService.active?.listenNow(); return }
         speech?.destroy(); runtime.stopSpeaking()
+        val generation = ++listeningGeneration
         speech = SpeechRecognizer.createSpeechRecognizer(context, android.content.ComponentName(context, XylonRecognitionService::class.java)).apply {
             setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) { runtime.engine.phase(VoicePhase.Listening) }
+                override fun onReadyForSpeech(params: Bundle?) { if (generation == listeningGeneration) runtime.engine.phase(VoicePhase.Listening) }
                 override fun onBeginningOfSpeech() = Unit
                 override fun onRmsChanged(rmsdB: Float) = Unit
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() = Unit
-                override fun onError(error: Int) { runtime.engine.error("No alcancé a escucharte. Toca Hablar para intentarlo otra vez.") }
+                override fun onError(error: Int) { if (generation == listeningGeneration) runtime.engine.error("No alcancé a escucharte. Toca el micrófono para intentarlo otra vez.") }
                 override fun onResults(results: Bundle?) {
+                    if (generation != listeningGeneration) return
                     runtime.engine.phase(VoicePhase.Idle)
                     results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { runtime.engine.send(WakePhrase.stripOptionalName(it), spoken = true) }
                 }
@@ -76,9 +87,10 @@ class XylonSession(context: android.content.Context) : VoiceInteractionSession(c
         }
     }
     override fun onHide() {
-        speech?.destroy(); speech = null; runtime.sessionLauncher = null
+        stopListening(); card?.pauseAnimation(); runtime.sessionLauncher = null
         if (runtime.engine.state.value.phase == VoicePhase.Listening && HandsFreeService.active == null) runtime.engine.phase(VoicePhase.Idle)
         super.onHide()
     }
-    override fun onDestroy() { speech?.destroy(); scope.cancel(); super.onDestroy() }
+    private fun stopListening() { listeningGeneration++; speech?.destroy(); speech = null }
+    override fun onDestroy() { stopListening(); card?.pauseAnimation(); scope.cancel(); super.onDestroy() }
 }

@@ -101,7 +101,8 @@ import androidx.compose.ui.unit.sp
             OutlinedButton(onClick = events.onOverlayPermission, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(16.dp)) { Text(if (state.overlayGranted) "Superposición permitida" else "Permitir superposición", fontSize = 12.sp) }
             OutlinedButton(onClick = events.onDefaultAssistant, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) { Text(if (state.assistantSelected) "Xylon es tu asistente" else "Elegir como asistente de Android", fontSize = 12.sp) }
             Text("También podrás abrir Xylon con el gesto de asistencia de tu móvil. Desbloquea el teléfono para abrir aplicaciones. El ahorro de batería del fabricante puede detener la escucha.", Modifier.padding(top = 10.dp), color = Muted, fontSize = 11.sp, lineHeight = 20.sp)
-            Button(onClick = events.onShowOverlay, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(16.dp)) { Text("Probar tarjeta flotante") }
+            Text("Una cápsula de circuito animado acompaña la conversación. Arrastra su núcleo para moverla y toca la respuesta para desplegarla.", Modifier.padding(top = 10.dp), color = Muted, fontSize = 12.sp, lineHeight = 21.sp)
+            Button(onClick = events.onShowOverlay, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(16.dp)) { Text("Probar cápsula flotante") }
         } }
         item { AssistantCard {
             Text("Una respuesta con voz", color = Cream, fontSize = 18.sp)
@@ -114,7 +115,7 @@ import androidx.compose.ui.unit.sp
             Text("Las claves se cifran con Android Keystore y el historial se guarda en este dispositivo. Solo el proveedor elegido recibe el contexto del chat al consultar la IA. El reconocimiento de voz utiliza el modelo local y no guarda grabaciones. La superposición no lee ni captura la pantalla de otras apps.", Modifier.padding(top = 12.dp), color = Muted, fontSize = 12.sp, lineHeight = 21.sp)
             TextButton(onClick = { clear = true }, enabled = state.conversations.isNotEmpty()) { Text("Borrar historial de este dispositivo", fontSize = 12.sp) }
         } }
-        item { Text("XYLON  ·  4.1.0\nInteligencia a tu manera.", color = Muted, fontSize = 11.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) }
+        item { Text("XYLON  ·  4.2.0\nInteligencia a tu manera.", color = Muted, fontSize = 11.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) }
     }
     if (clear) AlertDialog(onDismissRequest = { clear = false }, title = { Text("¿Borrar tu historial?") }, text = { Text("Se eliminarán las conversaciones guardadas en esta app.") }, confirmButton = { TextButton(onClick = { events.onClearHistory(); clear = false }) { Text("Borrar") } }, dismissButton = { TextButton(onClick = { clear = false }) { Text("Cancelar") } })
     if (remove) AlertDialog(onDismissRequest = { remove = false }, title = { Text("¿Eliminar la clave de ${state.provider.title}?") }, text = { Text("Las otras claves y las acciones del teléfono seguirán disponibles.") }, confirmButton = { TextButton(onClick = { events.onRemoveKey(); remove = false }) { Text("Eliminar") } }, dismissButton = { TextButton(onClick = { remove = false }) { Text("Cancelar") } })

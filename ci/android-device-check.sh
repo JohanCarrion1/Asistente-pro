@@ -7,7 +7,17 @@ adb shell getprop ro.build.version.release > "$report/android-version.txt"
 if [[ "$device_api" -ge 37 ]]; then
   adb shell cmd audio set-enable-hardening throw > "$report/android17-audio-hardening.txt"
 fi
+record_job=""
+stop_recording() {
+  if [[ -n "$record_job" ]]; then
+    adb shell pkill -INT screenrecord || true
+    wait "$record_job" || true
+    record_job=""
+    adb pull /sdcard/xylon-circuit.mp4 "$report/circuit-motion.mp4" || true
+  fi
+}
 collect_evidence() {
+  stop_recording
   adb logcat -d -b crash > "$report/crash-log.txt"
   adb logcat -d -s VoiceInteractionManagerService VoiceInteractionService VoiceInteractionSession ActivityTaskManager WindowManager > "$report/assistant-system-log.txt"
   adb shell dumpsys voiceinteraction > "$report/assistant-service-state.txt"
@@ -21,8 +31,9 @@ if [[ -f "$RUNNER_TEMP/asistente-v3/AsistentePro-Nativo-3.0.1.apk" ]]; then
   adb install --no-streaming -r "$RUNNER_TEMP/asistente-v3/AsistentePro-Nativo-3.0.1.apk" | tee "$report/install-version-3.txt"
 fi
 adb install --no-streaming -r "$RUNNER_TEMP/xylon-v4/Xylon-4.0.0.apk" | tee "$report/install-version-4.txt"
+adb install --no-streaming -r "$RUNNER_TEMP/xylon-v41/Xylon-4.1.0.apk" | tee "$report/install-version-4.1.txt"
 adb install --no-streaming -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | tee "$report/install-test-runner.txt"
-# Seed through 4.0's existing engine/store APIs before replacing the installed APK.
+# Seed through the installed 4.1 engine/store before replacing the APK.
 adb shell am instrument -w -r -e class 'org.asistentepro.asistentepro.CredentialRestartTest#seed' app.asistentepro.android.test/androidx.test.runner.AndroidJUnitRunner | tee "$report/credentials-before-upgrade.txt"
 grep -Eq '^OK \(1 test\)' "$report/credentials-before-upgrade.txt"
 adb shell df -h /data | tee "$report/device-storage.txt"
@@ -42,6 +53,13 @@ adb shell pm list packages | grep -F 'asistentepro' | tee "$report/packages-coex
 sha256sum app/build/outputs/apk/debug/app-debug.apk > "$report/tested-apk.sha256"
 adb shell am instrument -w -r -e class org.asistentepro.asistentepro.InstalledAppTest app.asistentepro.android.test/androidx.test.runner.AndroidJUnitRunner | tee "$report/instrumentation.txt"
 grep -Eq '^OK \(11 tests\)' "$report/instrumentation.txt"
+# The circuit has its own short recording and functional test outside the app.
+adb shell screenrecord --bit-rate 1500000 --time-limit 45 /sdcard/xylon-circuit.mp4 > "$report/circuit-video-log.txt" 2>&1 &
+record_job=$!
+adb shell am instrument -w -r -e class org.asistentepro.asistentepro.CircuitOverlayTest app.asistentepro.android.test/androidx.test.runner.AndroidJUnitRunner | tee "$report/circuit-instrumentation.txt"
+grep -Eq '^OK \(1 test\)' "$report/circuit-instrumentation.txt"
+stop_recording
+test -s "$report/circuit-motion.mp4"
 # Prove encrypted keys survive real target-process death, not only a UI refresh.
 adb shell am instrument -w -r -e class 'org.asistentepro.asistentepro.CredentialRestartTest#seed' app.asistentepro.android.test/androidx.test.runner.AndroidJUnitRunner | tee "$report/credentials-before-process-death.txt"
 grep -Eq '^OK \(1 test\)' "$report/credentials-before-process-death.txt"

@@ -70,17 +70,19 @@ class HandsFreeService : Service(), RecognitionListener {
                 }.onFailure { onError(it as? Exception ?: Exception(it)) }
             }, ::onError)
         }
-        if (intent?.action == SHOW) { overlay.show(); listenNow() }
+        if (intent?.action == SHOW) listenNow()
         return START_NOT_STICKY // Never restart a microphone silently after reboot/process death.
     }
     fun listenNow() {
         runtime.engine.stop(); runtime.stopSpeaking()
         waitingUntil = SystemClock.elapsedRealtime() + 12000
         runtime.engine.phase(VoicePhase.Listening)
-        overlay.show()
+        if (runtime.sessionLauncher == null) overlay.show()
         main.postDelayed({ if (waitingUntil != 0L && SystemClock.elapsedRealtime() >= waitingUntil) { waitingUntil = 0; runtime.engine.phase(VoicePhase.Idle) } }, 12500)
     }
     fun showForAction(action: () -> Unit) { overlay.show(); main.postDelayed({ if (!destroyed) action() }, 220) }
+    fun dismissOverlay() { overlay.hide() }
+    fun cancelTurn() { waitingUntil = 0; runtime.engine.stop(); runtime.stopSpeaking() }
     private fun receive(json: String, partial: Boolean) {
         main.post {
             if (destroyed || muted || SystemClock.elapsedRealtime() < muteUntil) return@post
@@ -97,7 +99,8 @@ class HandsFreeService : Service(), RecognitionListener {
             waitingUntil = 0
             if (command == lastCommand && now - lastTime < 2500) return@post
             lastCommand = command; lastTime = now
-            overlay.show(); runtime.engine.phase(VoicePhase.Idle)
+            if (runtime.sessionLauncher == null) overlay.show()
+            runtime.engine.phase(VoicePhase.Idle)
             // Android 15 grants background launch access only after the overlay
             // is visible; allow its first frame before opening another app.
             main.postDelayed({ if (!destroyed) runtime.engine.send(command, spoken = true) }, 220)

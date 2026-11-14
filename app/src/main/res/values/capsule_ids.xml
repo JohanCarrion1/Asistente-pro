@@ -1,0 +1,4 @@
+<resources>
+    <item name="xylon_capsule" type="id" />
+    <item name="xylon_capsule_handle" type="id" />
+</resources>

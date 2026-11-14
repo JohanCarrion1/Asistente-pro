@@ -3,13 +3,13 @@
 Asistente Android nativo en **Kotlin y Jetpack Compose**, antes llamado Asistente Pro.
 Interfaz negra, icono propio azul/violeta, chat, menú lateral e historial local.
 
-## Instalar Xylon 4.1.0
+## Instalar Xylon 4.2.0
 
 En **Actions → Xylon - Android 13 a 17 verificado**, abre la ejecución verde más reciente.
-Descarga **asistente-pro-apk**, extrae el ZIP e instala **Xylon-4.1.0.apk**.
+Descarga **asistente-pro-apk**, extrae el ZIP e instala **Xylon-4.2.0.apk**.
 El ZIP también incluye el SHA-256 del APK. Android 8.0 o posterior; ARM y x86.
 
-**Actualiza Xylon 4.0 o Asistente Pro 3.0.1 directamente, sin desinstalar**, conservando sus datos y claves:
+**Actualiza Xylon 4.1, 4.0 o Asistente Pro 3.0.1 directamente, sin desinstalar**, conservando sus datos y claves:
 se mantiene `app.asistentepro.android` y el mismo certificado de firma. El nuevo nombre
 que verás bajo el icono es **Xylon**. Las versiones antiguas con identificador
 `org.asistentepro.asistentepro` siguen siendo independientes.
@@ -88,9 +88,30 @@ Para usarla **fuera de la app**:
 2. Concede micrófono y **Mostrar sobre otras apps**. Permite las notificaciones para
    tener a mano el botón **Detener**.
 3. Con el modo activo, di **«Xylon»** y habla con naturalidad. También puedes decir su nombre,
-   esperar y hablar a continuación. Aparece una tarjeta flotante con la respuesta.
+   esperar y hablar a continuación. Aparece una cápsula de circuito con la respuesta.
 4. Opcionalmente, selecciona **Elegir como asistente de Android** para abrir su tarjeta
    con el gesto de asistencia de tu móvil. Este gesto no necesita permiso de superposición.
+
+### La cápsula de circuito
+
+La superposición comienza compacta: núcleo orbital, estado de voz, dos líneas de
+respuesta y botones de micrófono y cierre. La luz recorre el circuito y el núcleo cambia
+su movimiento al escuchar, pensar o responder. Son gráficos nativos de Android Canvas,
+sin vídeo pregrabado ni contenido web. Las animaciones representan el estado del asistente;
+no se presentan como una medición del volumen del micrófono.
+
+- En Manos libres, **arrastra el núcleo de la izquierda** para desplazar la cápsula.
+  Se conserva su posición y se limita a la zona visible, fuera de las barras del sistema.
+  En móviles estrechos el desplazamiento disponible es principalmente vertical.
+- **Toca el texto o la flecha** para desplegar la respuesta encima de la cápsula.
+  Desde ahí puedes abrir la app o detener el turno. Toca de nuevo para contraerla.
+- El botón de cierre oculta la cápsula y cancela el turno actual; Manos libres sigue
+  disponible para volver a llamarlo. La notificación permite detener el modo completo.
+- El gesto del asistente Android usa el mismo diseño, anclado abajo. Al abrirlo se oculta
+  la ventana de Manos libres para evitar duplicaciones.
+
+El animador se cancela al retirar u ocultar la vista y respeta las animaciones desactivadas
+de Android. La app conserva el reconocimiento local y los permisos ya concedidos.
 
 El reconocimiento de Manos libres es **local**, con Vosk y un modelo de español incluido
 en el APK. No descarga un perfil personal ni guarda grabaciones. La primera activación
@@ -123,14 +144,17 @@ No hay un servicio web o runtime Python/Kivy/Buildozer en el repositorio ni en e
 
 <img src="docs/previews/clave-guardada.png" width="225" alt="Tarjeta de clave guardada y comprobación de conexión" />
 
+<img src="docs/previews/circuito-escuchando.png" width="300" alt="Cápsula compacta de circuito" /> <img src="docs/previews/circuito-respuesta.png" width="300" alt="Respuesta desplegada sobre la cápsula" />
+
 Actions publica el APK únicamente después de superar compilación, pruebas de contratos
 HTTP de los cinco proveedores, comandos, renderizados, lint y pruebas instrumentadas en
 **Android 13, 14, 15, 16 y 17**. Los cinco entornos instalan el mismo APK y ejecutan
-once pruebas instrumentadas mediante AndroidJUnitRunner y otras cuatro fases de persistencia
+once pruebas instrumentadas mediante AndroidJUnitRunner, una prueba de interacción de la
+cápsula y otras cuatro fases de persistencia
 en procesos diferentes. Incluye instalación, actualización desde 4.0 y desde 3.0.1 cuando el
 artefacto anterior sigue disponible, arranque, teclado, historial, claves separadas,
 migración Groq, sesión del asistente del sistema y superposición desde fuera de la app.
-Las cinco claves y un historial de prueba se guardan usando el motor de la versión 4.0,
+Las cinco claves y un historial de prueba se guardan usando el motor de la versión 4.1,
 se instala la actualización y se comprueba que siguen legibles. Se repite el guardado en
 la nueva versión, se fuerza el cierre real del proceso y se verifican de nuevo, incluyendo
 un PID distinto. También se comprueba la recuperación
@@ -154,6 +178,9 @@ El artefacto **asistente-pro-pruebas-android** incluye capturas, resultados y re
 por versión de Android, incluido el registro completo de instrumentación y el hash del
 APK probado. Las conexiones HTTP se prueban con servidor simulado; el acceso
 real a cada cuenta requiere una clave y un modelo válidos del usuario.
+También incluye `circuit-motion.mp4` por versión: grabación del emulador durante la prueba
+de animación, arrastre, posición recordada, expansión y cierre. La animación se comprueba
+comparando píxeles de dos imágenes de la cápsula con las animaciones de Android activadas.
 
 En Android 17 se activa la comprobación estricta de audio en segundo plano y se verifica
 que el volumen cambie realmente con Manos libres activo. El micrófono de ese modo se
